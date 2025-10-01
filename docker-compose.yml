@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: belajar-auth-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: belajar_auth
+    ports:
+      - "5432:5432"
+    volumes:
+      - belajar-auth-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d belajar_auth"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    image: node:22-bookworm
+    container_name: belajar-auth-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    working_dir: /app
+    volumes:
+      - ./:/app
+      - belajar-auth-node-modules:/app/node_modules
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "postgresql://app:app@postgres:5432/belajar_auth?schema=public"
+      NEXT_PUBLIC_APP_URL: "${NEXT_PUBLIC_APP_URL:-http://localhost:3000}"
+    command: sh -c "npm install && npm run dev"
+    ports:
+      - "3000:3000"
+
+volumes:
+  belajar-auth-postgres-data:
+  belajar-auth-node-modules:
